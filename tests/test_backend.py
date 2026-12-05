@@ -8,6 +8,8 @@ Covers:
   - POST /api/speech-to-sign
   - POST /api/simulator/control
   - WebSocket /ws/sensors
+  - GET /api/recognition/status
+  - WebSocket /ws/recognition
 """
 
 import sys
@@ -122,3 +124,63 @@ def test_websocket_stream(client):
         assert "sensors" in data
         assert "classification" in data
         assert "thumb_flex" in data["sensors"]
+
+
+def test_recognition_status(client):
+    """ISL500 model should be loaded and returning status."""
+    response = client.get("/api/recognition/status")
+    assert response.status_code == 200
+    data = response.json()
+    assert "loaded" in data
+    assert data["loaded"] is True, f"Model not loaded: {data.get('error')}"
+    assert data["num_classes"] == 500
+    assert data["checkpoint"] == "best_model.pt"
+
+
+def test_websocket_recognition(client):
+    """WebSocket recognition: send landmark frames, receive prediction."""
+    import numpy as np
+    import json
+
+    with client.websocket_connect("/ws/recognition") as ws:
+        # First message should be status
+        status = ws.receive_json()
+        assert status["type"] == "status"
+        assert status["loaded"] is True
+
+        # Send synthetic landmark frames
+        frames = np.zeros((30, 2, 21, 3), dtype=np.float32)
+        frames[5:25, 1, 0]  = [0.5, 0.5, 0.0]
+        frames[5:25, 1, 8]  = [0.6, 0.3, 0.1]
+        frames[5:25, 1, 12] = [0.55, 0.28, 0.1]
+        frames[5:25, 1, 4]  = [0.45, 0.4, 0.05]
+
+        payload = {"landmarks": frames.tolist(), "top_k": 5}
+        ws.send_json(payload)
+
+        pred = ws.receive_json()
+        assert pred["type"] == "prediction", f"Expected prediction, got {pred}"
+        assert "label" in pred
+        assert "confidence" in pred
+        assert 0.0 <= pred["confidence"] <= 1.0
+        assert isinstance(pred["top_k"], list)
+        assert len(pred["top_k"]) > 0
+        assert "raw_frame_count" in pred
+
+
+def test_websocket_recognition_invalid_shape(client):
+    """WebSocket recognition: wrong shape should return error, not crash."""
+    import numpy as np
+
+    with client.websocket_connect("/ws/recognition") as ws:
+        # Receive status
+        status = ws.receive_json()
+        assert status["type"] == "status"
+
+        # Send wrong shape
+        bad_frames = [[1.0, 2.0, 3.0]]   # 1D — wrong
+        ws.send_json({"landmarks": bad_frames, "top_k": 3})
+
+        err = ws.receive_json()
+        assert err["type"] == "error"
+        assert "shape" in err["message"].lower() or "Invalid" in err["message"]
