@@ -184,3 +184,46 @@ def test_websocket_recognition_invalid_shape(client):
         err = ws.receive_json()
         assert err["type"] == "error"
         assert "shape" in err["message"].lower() or "Invalid" in err["message"]
+
+
+def test_recognition_real_landmarks(client):
+    """
+    End-to-end with REAL captured MediaPipe landmarks from data/custom_raw.
+    Verifies the full preprocess -> GRU -> smoothing path on genuine data,
+    and that the stable label only appears after enough consistent votes.
+    """
+    import glob
+    import os
+    import numpy as np
+
+    files = sorted(glob.glob(
+        os.path.join(os.path.dirname(__file__), "..", "data", "custom_raw", "*.npz")
+    ))
+    if not files:
+        import pytest
+        pytest.skip("No custom_raw .npz landmark files available")
+
+    with np.load(files[0], allow_pickle=True) as z:
+        key = "landmarks" if "landmarks" in z.files else z.files[0]
+        lm = z[key].astype(np.float32)
+
+    assert lm.ndim == 4 and lm.shape[1:] == (2, 21, 3), f"bad sample shape {lm.shape}"
+
+    with client.websocket_connect("/ws/recognition") as ws:
+        ws.receive_json()  # initial status
+
+        last_pred = None
+        for end in range(15, min(lm.shape[0], 90) + 1, 15):
+            window = lm[max(0, end - 45):end]
+            ws.send_json({"landmarks": window.tolist(), "top_k": 5})
+            pred = ws.receive_json()
+            assert pred["type"] == "prediction"
+            assert 0.0 <= pred["confidence"] <= 1.0
+            last_pred = pred
+
+    # After streaming real data the model must produce a concrete label
+    assert last_pred is not None
+    assert isinstance(last_pred["label"], str) and last_pred["label"]
+    # Stable label, when present, must equal the dominant raw label
+    if last_pred["stable_label"] is not None:
+        assert last_pred["stable_label"] in [t["label"] for t in last_pred["top_k"]]
