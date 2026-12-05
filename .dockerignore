@@ -1,0 +1,26 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Test infrastructure
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local dataset (not needed in the container image)
+data/custom_raw/
+
+# Dev files
+*.bat
+.vscode/
+.idea/
+
+# Git
+.git/
+.gitignore

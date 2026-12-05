@@ -13,6 +13,9 @@
   <script src="/static/libs/three.min.js"></script>
   <script src="/static/libs/OrbitControls.js"></script>
   <script src="/static/libs/GLTFLoader.js"></script>
+  <!-- MediaPipe Hands (browser-side landmark extraction) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1620248257/drawing_utils.js" crossorigin="anonymous"></script>
 </head>
 
 <body>
@@ -65,6 +68,119 @@
       <input type="text" id="sentenceInput" placeholder="Type any sentence to see it signed..." value="Hello, my name is Navya">
       <button id="btnShowGestures" class="coral-btn">Show gestures</button>
     </div>
+
+    <!-- 🌟 ISL LIVE CAMERA RECOGNITION SECTION 🌟 -->
+    <section class="rec-section card" id="recSection">
+      <!-- Section Header -->
+      <div class="rec-header">
+        <div class="rec-title-wrap">
+          <span class="rec-icon">📷</span>
+          <div>
+            <h2>Live ISL Sign Recognition</h2>
+            <span class="rec-sub">Camera → MediaPipe → ISL500 GRU Model → Speech</span>
+          </div>
+        </div>
+        <div class="rec-status-bar">
+          <div class="rec-status-pill">
+            <span class="rec-model-dot dot-orange" id="rec-model-dot"></span>
+            <span id="rec-model-text">Model loading...</span>
+          </div>
+          <div class="rec-status-pill">
+            <span class="rec-model-dot dot-orange" id="rec-ws-dot"></span>
+            <span id="rec-ws-text">Connecting...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Camera Controls Row -->
+      <div class="rec-controls-row">
+        <button id="rec-btn-start" class="teal-btn rec-cam-btn">
+          <span>📷</span> Start Camera
+        </button>
+        <button id="rec-btn-stop" class="outline-pill-btn rec-cam-btn" disabled>
+          <span>⏹</span> Stop Camera
+        </button>
+        <div class="rec-hand-ind rec-hand-none" id="rec-hand-indicator">No hands</div>
+        <div class="rec-status-msg rec-status-info" id="rec-status-msg">
+          Click "Start Camera" to begin recognition.
+        </div>
+      </div>
+
+      <!-- Main two-column layout: camera + predictions -->
+      <div class="rec-main-grid">
+
+        <!-- Left: Camera viewport -->
+        <div class="rec-camera-col">
+          <div class="rec-viewport-wrap">
+            <video id="rec-video" class="rec-video" autoplay muted playsinline></video>
+            <canvas id="rec-canvas" class="rec-canvas"></canvas>
+            <!-- Camera placeholder shown before camera starts -->
+            <div class="rec-camera-placeholder" id="rec-camera-placeholder">
+              <span class="rec-placeholder-icon">📷</span>
+              <p>Camera preview will appear here</p>
+              <small>Click "Start Camera" and allow camera access</small>
+            </div>
+          </div>
+          <div class="rec-frames-row">
+            <span class="rec-frames-label">Active frames:</span>
+            <span id="rec-active-frames">—</span>
+          </div>
+        </div>
+
+        <!-- Right: Predictions panel -->
+        <div class="rec-pred-col">
+
+          <!-- Current predicted sign -->
+          <div class="rec-pred-card">
+            <div class="rec-pred-label-row">
+              <span class="rec-pred-title">Current Sign</span>
+              <span class="rec-pred-conf" id="rec-raw-conf">—</span>
+            </div>
+            <div class="rec-pred-sign" id="rec-raw-label">—</div>
+
+            <!-- Confidence bar -->
+            <div class="rec-conf-bar">
+              <div class="rec-conf-fill conf-low" id="rec-conf-bar-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Stable (smoothed) prediction -->
+          <div class="rec-stable-card">
+            <span class="rec-pred-title">Stable Sign</span>
+            <div class="rec-stable-sign-row">
+              <span class="rec-stable-sign" id="rec-stable-label">—</span>
+              <span class="rec-stable-conf" id="rec-stable-conf"></span>
+            </div>
+          </div>
+
+          <!-- Top-5 candidates -->
+          <div class="rec-topk-card">
+            <span class="rec-pred-title">Top 5 Candidates</span>
+            <div class="rec-topk-list" id="rec-topk-list">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Recognized Sentence Panel -->
+      <div class="rec-sentence-panel">
+        <div class="rec-sentence-header">
+          <span class="rec-sentence-title">Recognized Sentence</span>
+          <span class="rec-sentence-hint">Signs accumulate here as you sign</span>
+        </div>
+        <div class="rec-sentence-box" id="rec-sentence"></div>
+
+        <!-- TTS & utility actions -->
+        <div class="rec-sentence-actions">
+          <button id="rec-btn-speak" class="teal-btn">🔊 Speak</button>
+          <button id="rec-btn-stop-speak" class="outline-pill-btn">⏹ Stop</button>
+          <button id="rec-btn-clear" class="coral-btn">🗑 Clear Text</button>
+        </div>
+      </div>
+
+    </section>
 
     <!-- 🌟 HERO 3D MODEL HAND STAGE 🌟 -->
     <section class="hand-3d-stage-card">
@@ -537,6 +653,7 @@
   <!-- Scripts with cache busters -->
   <script src="/static/hand3d.js?v=20261008v3"></script>
   <script src="/static/app.js?v=20261008v3"></script>
+  <script src="/static/recognition.js?v=20261008v1"></script>
 
   <!-- Immediate Fail-Safe Script Fallback for Settings Modal -->
   <script>

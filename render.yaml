@@ -1,9 +1,15 @@
 services:
   - type: web
-    name: sign-to-speech-frontend
-    runtime: static
-    buildCommand: rm -rf public && mkdir -p public/static && cp -R static/. public/static/ && cp static/index.html public/index.html && rm -f public/static/generate_assets.py
-    staticPublishPath: ./public
+    name: sign-to-speech-api
+    runtime: python
+    region: singapore
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12"
+    healthCheckPath: /health
     headers:
       - path: /*
         name: X-Content-Type-Options
