@@ -20,6 +20,7 @@ import pytest
 from fastapi.testclient import TestClient
 from main import app
 from services.sensor_streamer import sensor_streamer
+from services.isl500_service import TemporalSmoother
 
 @pytest.fixture(scope="module")
 def client():
@@ -227,3 +228,37 @@ def test_recognition_real_landmarks(client):
     # Stable label, when present, must equal the dominant raw label
     if last_pred["stable_label"] is not None:
         assert last_pred["stable_label"] in [t["label"] for t in last_pred["top_k"]]
+
+
+def test_temporal_smoother_logic():
+    """Unit tests for the majority-vote temporal smoother."""
+    # 1. A 4-label cycle never reaches min_votes within the window
+    s = TemporalSmoother(window=10, min_votes=4)
+    for i in range(20):
+        # cycle 4 different labels -> at most 3 votes each in a 10-window
+        label = ["A", "B", "C", "D"][i % 4]
+        out = s.push(label, 0.9)
+    # window=10 holds at most 3 of any single label -> below min_votes=4
+    assert out is None, "Unstable cycle must not produce a stable label"
+
+    # 2. Consistent label reaches threshold
+    s = TemporalSmoother(window=10, min_votes=4)
+    out = None
+    for _ in range(3):
+        out = s.push("Washface", 0.99)
+    assert out is None, "3 votes must be below threshold of 4"
+    out = s.push("Washface", 0.99)
+    assert out is not None
+    assert out["label"] == "Washface"
+    assert 0.0 < out["confidence"] <= 1.0
+
+    # 3. A single outlier does not hijack a stable run
+    s.push("Washface", 0.99)
+    out = s.push("Noise", 0.5)
+    assert out is not None and out["label"] == "Washface", (
+        "One noisy frame must not displace the majority label"
+    )
+
+    # 4. Reset clears history
+    s.reset()
+    assert s.push("Washface", 0.99) is None, "After reset, 1 vote must be unstable"
