@@ -1511,3 +1511,396 @@ body {
   }
 }
 
+
+/* ===================================================================
+   ISL LIVE RECOGNITION SECTION
+   =================================================================== */
+
+.rec-section {
+  padding: 28px 32px;
+  border-radius: var(--radius-card);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--shadow-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Header */
+.rec-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.rec-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.rec-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.rec-title-wrap h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: -0.01em;
+}
+
+.rec-sub {
+  font-size: 0.82rem;
+  color: var(--text-sub);
+  margin-top: 2px;
+  display: block;
+}
+
+.rec-status-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rec-status-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-sub);
+  background: var(--pill-bg);
+  border-radius: var(--radius-full);
+  padding: 5px 12px;
+}
+
+/* Status dots */
+.rec-model-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dot-green { background: #10b981; box-shadow: 0 0 6px rgba(16,185,129,0.4); }
+.dot-orange { background: #f59e0b; }
+.dot-red { background: #ef4444; }
+
+/* Controls row */
+.rec-controls-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rec-cam-btn {
+  min-width: 140px;
+}
+
+.rec-hand-ind {
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: var(--radius-full);
+  padding: 5px 14px;
+  border: 1px solid;
+}
+
+.rec-hand-none  { color: #9ca3af; border-color: #e5e7eb; background: #f9fafb; }
+.rec-hand-one   { color: #d97706; border-color: #fde68a; background: #fef3c7; }
+.rec-hand-two   { color: #059669; border-color: #a7f3d0; background: #ecfdf5; }
+
+.rec-status-msg {
+  font-size: 0.82rem;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid;
+}
+
+.rec-status-info    { color: #6b7280; border-color: #e5e7eb; background: #f9fafb; }
+.rec-status-success { color: #059669; border-color: #a7f3d0; background: #ecfdf5; }
+.rec-status-error   { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+
+/* Main grid */
+.rec-main-grid {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .rec-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Camera column */
+.rec-camera-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rec-viewport-wrap {
+  position: relative;
+  border-radius: var(--radius-inner);
+  overflow: hidden;
+  background: #111;
+  aspect-ratio: 4/3;
+  max-height: 420px;
+}
+
+.rec-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);    /* mirror selfie view */
+  border-radius: inherit;
+}
+
+.rec-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;        /* above video, below placeholder */
+}
+
+.rec-camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: none;      /* hidden by default; JS calls showPlaceholder(true) at init */
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  gap: 8px;
+  background: #111;
+  border-radius: inherit;
+  z-index: 2;
+}
+
+.rec-camera-placeholder .rec-placeholder-icon { font-size: 2.5rem; }
+.rec-camera-placeholder p { font-size: 0.95rem; font-weight: 500; }
+.rec-camera-placeholder small { font-size: 0.78rem; color: #9ca3af; }
+
+/* Placeholder visibility is controlled via JS (showPlaceholder function).
+   Default: hidden. JS calls showPlaceholder(true) on init and stop, false on start. */
+
+.rec-frames-row {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex;
+  gap: 6px;
+}
+
+/* Predictions column */
+.rec-pred-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rec-pred-card,
+.rec-stable-card,
+.rec-topk-card {
+  background: var(--sentence-item-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-inner);
+  padding: 16px;
+}
+
+.rec-pred-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  display: block;
+  margin-bottom: 8px;
+}
+
+.rec-pred-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.rec-pred-conf {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-sub);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.rec-pred-sign {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--teal-btn);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  min-height: 2.5rem;
+  font-family: 'Outfit', sans-serif;
+}
+
+/* Confidence bar */
+.rec-conf-bar {
+  height: 6px;
+  background: var(--pill-bg);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.rec-conf-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.conf-high { background: #10b981; }
+.conf-mid  { background: #f59e0b; }
+.conf-low  { background: #ef4444; }
+
+/* Stable sign */
+.rec-stable-sign-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.rec-stable-sign {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--coral-btn);
+  letter-spacing: -0.02em;
+  transition: color 0.3s;
+}
+
+.rec-label-flash {
+  animation: recLabelFlash 0.5s ease;
+}
+
+@keyframes recLabelFlash {
+  0%   { color: #10b981; transform: scale(1.08); }
+  100% { color: var(--coral-btn); transform: scale(1); }
+}
+
+.rec-stable-conf {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-sub);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Top-K list */
+.rec-topk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.rec-topk-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+}
+
+.topk-first {
+  background: var(--pill-bg);
+  font-weight: 600;
+}
+
+.rec-topk-rank {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  width: 14px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.rec-topk-label {
+  flex: 1;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-topk-conf {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text-sub);
+  flex-shrink: 0;
+}
+
+/* Sentence panel */
+.rec-sentence-panel {
+  background: var(--sentence-item-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-inner);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rec-sentence-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rec-sentence-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.rec-sentence-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.rec-sentence-box {
+  min-height: 54px;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--text-main);
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  word-break: break-word;
+  font-family: 'Outfit', sans-serif;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.rec-sentence-box:empty::before {
+  content: 'Recognized signs will appear here…';
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 1rem;
+}
+
+.rec-sentence-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
