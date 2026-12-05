@@ -26,3 +26,8 @@ GESTURE_DEBOUNCE_SECONDS = 1.2  # Minimum duration before repeating same gesture
 HOST = "127.0.0.1"
 PORT = 8000
 CORS_ORIGINS = ["*"]
+
+# ISL500 Model Configuration
+# Checkpoint now lives inside this project under models/checkpoints/.
+# No external path dependency on the sign-lan directory.
+ISL_CHECKPOINT_PATH = BASE_DIR / "models" / "checkpoints" / "best_model.pt"
